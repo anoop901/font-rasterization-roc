@@ -1,19 +1,21 @@
 import Geometry.Rectangle
 import Geometry.Vector
 
-Texture := { pixels : List(List(Bool)), bounding_rect : Rectangle(I64) }.{
+out_of_bounds_value = 0
+
+Texture := { pixels : List(List(U64)), bounding_rect : Rectangle(I64) }.{
 	translate : Texture, Vector -> Texture
 	translate = |texture, offset| Texture.{
 		pixels: texture.pixels,
 		bounding_rect: texture.bounding_rect.translate(offset),
 	}
 
-	sample : Texture, Vector -> Bool
+	sample : Texture, Vector -> U64
 	sample = |texture, v| {
 		offset = v - texture.bounding_rect.min
-		offset_x = offset.x.to_u64_try() ?? return False
-		offset_y = offset.y.to_u64_try() ?? return False
-		(texture.pixels.get(offset_y) ?? return False).get(offset_x) ?? return False
+		offset_x = offset.x.to_u64_try() ?? return out_of_bounds_value
+		offset_y = offset.y.to_u64_try() ?? return out_of_bounds_value
+		(texture.pixels.get(offset_y) ?? return out_of_bounds_value).get(offset_x) ?? return out_of_bounds_value
 	}
 
 	layer : Texture, Texture -> Texture
@@ -25,8 +27,17 @@ Texture := { pixels : List(List(Bool)), bounding_rect : Rectangle(I64) }.{
 					(new_bounding_rect.min.x..<new_bounding_rect.max.x).iter().map(
 						|x| {
 							v = Vector.{ x, y }
-							(texture1.bounding_rect.contains(v) and texture1.sample(v)) or
-								(texture2.bounding_rect.contains(v) and texture2.sample(v))
+							sample1 = if texture1.bounding_rect.contains(v) {
+								texture1.sample(v)
+							} else {
+								0
+							}
+							sample2 = if texture2.bounding_rect.contains(v) {
+								texture2.sample(v)
+							} else {
+								0
+							}
+							sample1 + sample2
 						},
 					)
 						|> List.from_iter,
@@ -39,5 +50,16 @@ Texture := { pixels : List(List(Bool)), bounding_rect : Rectangle(I64) }.{
 	layer_all = |textures| {
 		first_texture = textures.first()?
 		textures.drop_first(1).fold(first_texture, layer) |> Ok
+	}
+
+	pixels_to_str : Texture -> Str
+	pixels_to_str = |texture| {
+		texture.pixels.rev().map(
+			|pixels_row|
+				pixels_row.map(|pixel|
+					[" ", ".", ",", ":", ";", "-", "~", "+", "=", "*", "o", "x", "#", "%", "&", "$", "@"].get(pixel) ?? "@")
+					|> (|ls| Str.join_with(ls, " ")),
+		)
+			|> (|lss| Str.join_with(lss, "\n"))
 	}
 }

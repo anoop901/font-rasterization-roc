@@ -30,6 +30,28 @@ ray_intersection_test = |segment_endpoint1, segment_endpoint2, test_point| {
 	}
 }
 
+aa_subgrid_size = 4
+
+aa_subgrid_offsets =
+	(
+		(0..<aa_subgrid_size).iter().map(
+			|x|
+				(0..<aa_subgrid_size).iter().map(
+					|y|
+						{
+							x: (2 * x + 1) / aa_subgrid_size / 2,
+							y: (2 * y + 1) / aa_subgrid_size / 2,
+						},
+				)
+					|> List.from_iter,
+		)
+			|> List.from_iter
+	).join_map(|l| l)
+
+calculate_winding_number : Vector, List((Vector, Vector)) -> I32
+calculate_winding_number = |test_point, straight_segments|
+	straight_segments.map(|segment| ray_intersection_test(segment.0, segment.1, test_point)).sum()
+
 Rasterizer :: {}.{
 	rasterize : FontData.Glyph, Scaler -> Try(Texture, [OutOfRange, UnsupportedCompoundGlyph, GlyphNotLongEnough, UnsupportedIdRangeOffset])
 	rasterize = |glyph, scaler| {
@@ -66,8 +88,11 @@ Rasterizer :: {}.{
 			|y_i64|
 				(x_min..<x_max).iter().map(
 					|x_i64| {
-						test_point = Vector.{ x: x_i64.to_f64() + 0.5, y: y_i64.to_f64() + 0.5 }
-						straight_segments.map(|segment| ray_intersection_test(segment.0, segment.1, test_point)).sum() != 0
+						test_points = aa_subgrid_offsets.map(|offset|
+							Vector.{ x: x_i64.to_f64(), y: y_i64.to_f64() } + offset)
+
+						test_points.count_if(|test_point|
+							calculate_winding_number(test_point, straight_segments) != 0)
 					},
 				)
 					|> List.from_iter,

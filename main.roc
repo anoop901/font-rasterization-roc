@@ -5,21 +5,6 @@ import Rasterizer exposing [rasterize]
 import Scaler
 import Texture
 
-list_list_bool_to_str : List(List(Bool)) -> Str
-list_list_bool_to_str = |llb| {
-	llb.rev().map(
-		|lb| lb.map(
-			|b| if b {
-				"#"
-			} else {
-				" "
-			},
-		)
-			|> (|ls| Str.join_with(ls, " ")),
-	)
-		|> (|lss| Str.join_with(lss, "\n"))
-}
-
 rasterize_string : Str, FontData, U64 -> Try(Texture, [ListWasEmpty, UnsupportedIdRangeOffset, GlyphNotLongEnough, UnsupportedCompoundGlyph, OutOfBounds, OutOfRange])
 rasterize_string = |str, font_data, font_size| {
 	scaler = Scaler.from(font_data, font_size)
@@ -50,7 +35,7 @@ main! = |_| {
 	font_size = 24
 
 	texture = rasterize_string("Hello, world!", font_data, font_size)?
-	echo!(list_list_bool_to_str(texture.pixels))
+	echo!(texture.pixels_to_str())
 	echo!("\n")
 
 	Ok({})
