@@ -40,22 +40,6 @@ get_table_directory = |font_file_bytes| {
 		|> Ok
 }
 
-get_glyph_bytes : FontData, U64 -> Try(List(U8), [GlyphIndexOutOfBounds, GlyphOutOfBounds])
-get_glyph_bytes = |font_data, glyph_index| {
-	glyph_start_glyf_offset = font_data.glyph_locations.get(glyph_index).map_ok(U32.to_u64) ? |_| GlyphIndexOutOfBounds
-	glyph_end_glyf_offset = font_data.glyph_locations.get(glyph_index + 1).map_ok(U32.to_u64) ? |_| GlyphIndexOutOfBounds
-	glyph_bytes_len = glyph_end_glyf_offset - glyph_start_glyf_offset
-	glyph_bytes = Bytes.sublist_try(
-		font_data.glyf_table_bytes,
-		{
-			start: glyph_start_glyf_offset,
-			len: glyph_bytes_len,
-		},
-	)
-		? |_| GlyphOutOfBounds
-	Ok(glyph_bytes)
-}
-
 parse_glyph : List(U8) -> Try(FontData.Glyph, [UnsupportedCompoundGlyph, GlyphNotLongEnough])
 parse_glyph = |glyph_bytes| {
 	if glyph_bytes.is_empty() {
@@ -321,8 +305,20 @@ FontData :: {
 	}
 
 	get_glyph : FontData, U64 -> Try(Glyph, [GlyphIndexOutOfBounds, GlyphOutOfBounds, UnsupportedCompoundGlyph, GlyphNotLongEnough])
-	get_glyph = |font_data, glyph_index|
-		get_glyph_bytes(font_data, glyph_index)? |> parse_glyph
+	get_glyph = |font_data, glyph_index| {
+		glyph_start_glyf_offset = font_data.glyph_locations.get(glyph_index) ? |_| GlyphIndexOutOfBounds
+		glyph_end_glyf_offset = font_data.glyph_locations.get(glyph_index + 1) ? |_| GlyphIndexOutOfBounds
+		glyph_bytes_len = glyph_end_glyf_offset.minus_try(glyph_start_glyf_offset) ? |_| GlyphOutOfBounds
+		glyph_bytes = Bytes.sublist_try(
+			font_data.glyf_table_bytes,
+			{
+				start: glyph_start_glyf_offset.to_u64(),
+				len: glyph_bytes_len.to_u64(),
+			},
+		)
+			? |_| GlyphOutOfBounds
+		parse_glyph(glyph_bytes)
+	}
 
 	get_units_per_em : FontData -> U16
 	get_units_per_em = |font_data| font_data.units_per_em
