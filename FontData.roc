@@ -235,7 +235,6 @@ parse_cmap_subtable = |cmap_subtable_bytes| {
 	seg_count_x2 = u16_from_be_bytes(cmap_subtable_bytes, 6) ? |_| CmapSubtableNotLongEnough
 	seg_count = (seg_count_x2 / 2).to_u64()
 
-	# TODO: reduce code duplication here
 	end_codes_start_offset = 14
 	end_codes = Bytes.sublist_chunks_try(cmap_subtable_bytes, { start: end_codes_start_offset, chunk_size: 2, num_chunks: seg_count })
 		.map_err(|_| CmapSubtableNotLongEnough)?
