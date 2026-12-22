@@ -5,7 +5,7 @@ import Rasterizer exposing [rasterize]
 import Scaler
 import Texture
 
-rasterize_string : Str, FontData, U64 -> Try(Texture, [ListWasEmpty, UnsupportedIdRangeOffset, GlyphNotLongEnough, UnsupportedCompoundGlyph, OutOfBounds, OutOfRange])
+rasterize_string : Str, FontData, U64 -> Try(Texture, [ListWasEmpty, UnsupportedIdRangeOffset, GlyphNotLongEnough, UnsupportedCompoundGlyph, GlyphIndexOutOfBounds, GlyphOutOfBounds, OutOfRange])
 rasterize_string = |str, font_data, font_size| {
 	scaler = Scaler.from(font_data, font_size)
 
