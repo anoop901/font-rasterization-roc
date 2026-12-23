@@ -36,8 +36,7 @@ Geometry :: {}.{
 			vlerp(v1, v2, 0.5)
 		}
 
-		is_eq : Vector, Vector -> Bool
-		is_eq = |v1, v2| v1.x == v2.x and v1.y == v2.y
+		is_eq : _
 
 		minus : Vector, Vector -> Vector
 		minus = |v1, v2| Vector.{
@@ -58,17 +57,7 @@ Geometry :: {}.{
 			Rectangle.{ min: { x: rect1.min.x.min(rect2.min.x), y: rect1.min.y.min(rect2.min.y) }, max: { x: rect1.max.x.max(rect2.max.x), y: rect1.max.y.max(rect2.max.y) } }
 		}
 
-		# bounding_box : List(Rectangle) -> Rectangle
-		# bounding_box = |rects| {
-		# 	first_rect = rects.first() ?? return { min: { x: 0, y: 0 }, max: { x: 0, y: 0 } }
-		# 	rest = rects.drop_first(1)
-		# 	rest.fold(first_rect, bounding_box2)
-		# }
-
-		is_eq : Rectangle, Rectangle -> Bool
-		is_eq = |rect1, rect2| {
-			rect1.min == rect2.min and rect1.max == rect2.max
-		}
+		is_eq : _
 
 		translate : Rectangle, Vector -> Rectangle
 		translate = |rect, v| Rectangle.{

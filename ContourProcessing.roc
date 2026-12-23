@@ -7,14 +7,7 @@ ContourProcessing :: {}.{
 		StraightSegment(Vector(F64), Vector(F64)),
 		CurvedSegment(Vector(F64), Vector(F64), Vector(F64)),
 	].{
-		is_eq : Segment, Segment -> Bool
-		is_eq = |s1, s2| {
-			match (s1, s2) {
-				(StraightSegment(s1v1, s1v2), StraightSegment(s2v1, s2v2)) => s1v1 == s2v1 and s1v2 == s2v2
-				(CurvedSegment(s1v1, s1v2, s1v3), CurvedSegment(s2v1, s2v2, s2v3)) => s1v1 == s2v1 and s1v2 == s2v2 and s1v3 == s2v3
-				_ => False
-			}
-		}
+		is_eq : _
 	}
 
 	split_into_contours : List(a), List(U64) -> List(List(a))
