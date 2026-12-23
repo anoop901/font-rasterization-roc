@@ -257,17 +257,30 @@ parse_cmap_subtable = |cmap_subtable_bytes| {
 	id_range_offsets = Bytes.sublist_chunks_try(cmap_subtable_bytes, { start: id_range_offsets_start_offset, chunk_size: 2, num_chunks: seg_count })
 		.map_err(|_| CmapSubtableNotLongEnough)?
 		.map(|chunk| u16_from_be_bytes(chunk, 0) ?? crash "unreachable")
+	id_range_offsets_end_offset = id_range_offsets_start_offset + 2 * seg_count
+
+	glyph_id_array_start_offset = id_range_offsets_end_offset
+	glyph_id_array = cmap_subtable_bytes.drop_first(glyph_id_array_start_offset).chunks_of(2)
+		.keep_oks(|chunk| u16_from_be_bytes(chunk, 0))
 
 	List.map4(
 		end_codes,
 		start_codes,
 		id_deltas,
 		id_range_offsets,
-		|end_code, start_code, id_delta, id_range_offset| CmapSegment.{
-			end_code,
-			start_code,
-			id_delta,
-			id_range_offset,
+		|end_code, start_code, id_delta, id_range_offset| {
+			{ end_code, start_code, id_delta, id_range_offset }
+		},
+	).map_with_index(
+		|{ end_code, start_code, id_delta, id_range_offset }, seg_index| {
+			if id_range_offset == 0 {
+				CmapSegment.{ end_code, start_code, mapping: IdDelta(id_delta) }
+			} else {
+				glyph_id_subarray_start = seg_index + (id_range_offset.to_u64() / 2) - seg_count
+				glyph_id_subarray_len = (end_code - start_code + 1) |> U16.to_u64
+				glyph_id_subarray = glyph_id_array.sublist({ start: glyph_id_subarray_start, len: glyph_id_subarray_len })
+				CmapSegment.{ end_code, start_code, mapping: GlyphIdArray(glyph_id_subarray) }
+			}
 		},
 	)
 		|> Ok
@@ -299,8 +312,7 @@ FontData :: {
 	CmapSegment := {
 		start_code : U16,
 		end_code : U16,
-		id_delta : I16,
-		id_range_offset : U16,
+		mapping : [IdDelta(I16), GlyphIdArray(List(U16))],
 	}
 
 	get_glyph : FontData, U64 -> Try(Glyph, [GlyphIndexOutOfBounds, GlyphOutOfBounds, UnsupportedCompoundGlyph, GlyphNotLongEnough])
@@ -329,16 +341,21 @@ FontData :: {
 		Ok(hmetric.advance_width)
 	}
 
-	char_to_glyph_index : FontData, U16 -> Try(U64, [UnsupportedIdRangeOffset])
+	char_to_glyph_index : FontData, U16 -> Try(U64, [IdRangeOffsetOutOfBounds])
 	char_to_glyph_index = |font_data, char| {
 		cmap_segment_try = font_data.cmap_segments.find_first(|cmap_segment| cmap_segment.start_code <= char and char <= cmap_segment.end_code)
 		match cmap_segment_try {
 			Err(NotFound) => Ok(0)
 			Ok(cmap_segment) => {
-				if cmap_segment.id_range_offset != 0 {
-					return Err(UnsupportedIdRangeOffset)
+				match cmap_segment.mapping {
+					GlyphIdArray(glyph_id_array) => {
+						char_code_offset = char - cmap_segment.start_code
+						glyph_id_array.get(char_code_offset.to_u64())
+							.map_err(|_| IdRangeOffsetOutOfBounds)
+							.map_ok(U16.to_u64)
+					}
+					IdDelta(delta) => Ok(U16.plus_wrap(char, delta.to_u16_wrap()).to_u64())
 				}
-				U16.plus_wrap(char, cmap_segment.id_delta.to_u16_wrap()).to_u64() |> Ok
 			}
 		}
 	}

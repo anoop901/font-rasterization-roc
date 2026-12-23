@@ -53,7 +53,7 @@ calculate_winding_number = |test_point, straight_segments|
 	straight_segments.map(|segment| ray_intersection_test(segment.0, segment.1, test_point)).sum()
 
 Rasterizer :: {}.{
-	rasterize : FontData.Glyph, Scaler -> Try(Texture, [OutOfRange, UnsupportedCompoundGlyph, GlyphNotLongEnough, UnsupportedIdRangeOffset])
+	rasterize : FontData.Glyph, Scaler -> Try(Texture, [OutOfRange])
 	rasterize = |glyph, scaler| {
 		x_min = scaler.scale_dist_i16(glyph.x_min).floor_to_i64_try()?
 		y_min = scaler.scale_dist_i16(glyph.y_min).floor_to_i64_try()?

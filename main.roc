@@ -1,11 +1,12 @@
-import "fonts/Georgia.ttf" as font_bytes : List(U8)
+import "fonts/Inter-VariableFont_opsz,wght.ttf" as font_bytes : List(U8)
+# import "fonts/Georgia.ttf" as font_bytes : List(U8)
 import FontData
 import Geometry.Vector
 import Rasterizer exposing [rasterize]
 import Scaler
 import Texture
 
-rasterize_string : Str, FontData, U64 -> Try(Texture, [ListWasEmpty, UnsupportedIdRangeOffset, GlyphNotLongEnough, UnsupportedCompoundGlyph, GlyphIndexOutOfBounds, GlyphOutOfBounds, OutOfRange])
+rasterize_string : Str, FontData, U64 -> Try(Texture, [ListWasEmpty, IdRangeOffsetOutOfBounds, GlyphNotLongEnough, UnsupportedCompoundGlyph, GlyphIndexOutOfBounds, GlyphOutOfBounds, OutOfRange])
 rasterize_string = |str, font_data, font_size| {
 	scaler = Scaler.from(font_data, font_size)
 
@@ -32,9 +33,9 @@ rasterize_string = |str, font_data, font_size| {
 
 main! = |_| {
 	font_data = FontData.parse(font_bytes)?
-	font_size = 24
+	font_size = 16
 
-	texture = rasterize_string("Hello, world!", font_data, font_size)?
+	texture = rasterize_string("Hello world!", font_data, font_size)?
 	echo!(texture.pixels_to_str())
 	echo!("\n")
 
